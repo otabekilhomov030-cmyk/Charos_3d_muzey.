@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sizga aytolmaganlarim ❤️</title>
+
+<style>
+*{box-sizing:border-box}
+html,body{
+  margin:0;width:100%;height:100%;overflow:hidden;
+  background:#080b20;color:white;
+  font-family:Georgia,serif
+}
+canvas{display:block}
+button{
+  border:1px solid #f5d58b;
+  background:linear-gradient(135deg,#60416e,#bd8a67);
+  color:white;border-radius:30px;padding:12px 20px;
+  font-size:15px;cursor:pointer;
+  box-shadow:0 5px 20px #0007
+}
+button:active{transform:scale(.96)}
+#intro{
+  position:fixed;inset:0;z-index:10;
+  display:flex;align-items:center;justify-content:center;
+  text-align:center;padding:24px;
+  background:radial-gradient(ellipse at 50% 45%,#49345fdd,#090d25f5 75%)
+}
+.intro-card{
+  width:min(540px,100%);padding:35px 22px;
+  border:1px solid #eacb91;border-radius:25px;
+  background:#17152ac9;backdrop-filter:blur(12px);
+  box-shadow:0 0 50px #d7a8ff33
+}
+.intro-card h1{font-size:clamp(27px,6vw,43px);color:#ffe4b2}
+.intro-card p{line-height:1.8;color:#eee0f3}
+#hud{
+  display:none;position:fixed;inset:0;pointer-events:none;
+  z-index:3
+}
+#topbar{
+  position:absolute;top:12px;left:12px;right:12px;
+  display:flex;justify-content:space-between;gap:8px;
+  align-items:center
+}
+#location{
+  background:#100e25bb;border:1px solid #d9bd8a;
+  border-radius:20px;padding:10px 14px;font-size:14px
+}
+#musicButton{pointer-events:auto;padding:10px 14px}
+#hint{
+  position:absolute;top:65px;left:50%;transform:translateX(-50%);
+  background:#100e25bb;border:1px solid #d9bd8a;
+  border-radius:20px;padding:9px 14px;
+  text-align:center;font-size:13px;max-width:90%
+}
+#enterButton,#memoryButton{
+  display:none;position:absolute;left:50%;bottom:125px;
+  transform:translateX(-50%);pointer-events:auto;
+  white-space:nowrap
+}
+#controls{
+  position:absolute;bottom:18px;left:18px;
+  display:grid;grid-template-columns:52px 52px 52px;
+  grid-template-rows:52px 52px;gap:5px;
+  pointer-events:auto
+}
+.move{padding:0;font-size:22px;touch-action:none}
+#up{grid-column:2;grid-row:1}
+#left{grid-column:1;grid-row:2}
+#down{grid-column:2;grid-row:2}
+#right{grid-column:3;grid-row:2}
+#cameraNote{
+  position:absolute;right:15px;bottom:24px;
+  font-size:11px;color:#fff9;text-align:right
+}
+#letter{
+  display:none;position:fixed;inset:0;z-index:20;
+  background:#080817dd;align-items:center;
+  justify-content:center;padding:20px
+}
+.letter-card{
+  width:min(520px,100%);max-height:80vh;overflow:auto;
+  background:linear-gradient(145deg,#fff0d7,#f4d9c1);
+  color:#4b3042;padding:28px 24px;border-radius:18px;
+  box-shadow:0 0 50px #f4c9ff55;
+  line-height:1.8
+}
+.letter-card h2{text-align:center;color:#874e72}
+.letter-card button{display:block;margin:20px auto 0}
+    
+@media(max-width:600px){
+  .intro-card{padding:25px 17px}
+  #controls{transform:scale(.9);transform-origin:bottom left}
+  #cameraNote{font-size:10px;max-width:115px}
+  #enterButton,#memoryButton{bottom:145px}
+}
+</style>
+</head>
+
+<body>
+
+
+<div id="intro">
+  <div class="intro-card">
+    <div style="font-size:42px">🌙 ✨ ❤️</div>
+    <h1>Sizga aytolmaganlarim</h1>
+    <p>
+      Bu maskan oddiy bir saroy emas.
+      Bu yerda eng go‘zal xotiralar,
+      aytilmagan so‘zlar va kelajakdagi orzular yashiringan.
+    </p>
+    <p><b>Sevgilim, Siz uchun tayyorlangan kichik bir olam...</b></p>
+    <button id="startButton">Sayohatni boshlash ✨</button>
+  </div>
+</div>
+
+<div id="hud">
+  <div id="topbar">
+    <div id="location">Sehrli bog‘</div>
+    <button id="musicButton">♫ Musiqa: OFF</button>
+  </div>
+  <div id="hint">Saroy tomon yuring</div>
+  <button id="enterButton">Saroyga kirish ✨</button>
+  <button id="memoryButton">Maktubni ochish 💌</button>
+<div id="controls">
+    <button class="move" id="up" data-key="arrowup">▲</button>
+    <button class="move" id="left" data-key="arrowleft">◀</button>
+    <button class="move" id="down" data-key="arrowdown">▼</button>
+    <button class="move" id="right" data-key="arrowright">▶</button>
+  </div>
+  <div id="cameraNote">Ekranni surib kamerani aylantiring</div>
+</div>
+
+<div id="letter">
+  <div class="letter-card">
+    <h2 id="letterTitle">Xotiralar</h2>
+    <p id="letterText"></p>
+    <button id="closeLetter">Maktubni yopish</button>
+  </div>
+</div>
+
+<audio id="music" src="music.mp3" loop></audio>
+
+<script type="module">
+import * as THREE from
+"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
+
+const intro = document.getElementById("intro");
+const hud = document.getElementById("hud");
+const startButton = document.getElementById("startButton");
+const enterButton = document.getElementById("enterButton");
+const memoryButton = document.getElementById("memoryButton");
+const musicButton = document.getElementById("musicButton");
+const music = document.getElementById("music");
+const letter = document.getElementById("letter");
+const letterTitle = document.getElementById("letterTitle");
+const letterText = document.getElementById("letterText");
+const closeLetter = document.getElementById("closeLetter");
+const locationText = document.getElementById("location");
+const hint = document.getElementById("hint");
+
+// 1. SAHNA
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x090d25);
+scene.fog = new THREE.FogExp2(0x090d25,0.008);
+
+const camera = new THREE.PerspectiveCamera(
+  65,window.innerWidth/window.innerHeight,0.1,500
+);
+camera.position.set(0,5,34);
+
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(window.innerWidth,window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+document.body.appendChild(renderer.domElement);
+
+// 2. YORUG‘LIK
+scene.add(new THREE.HemisphereLight(0xb9c9ff,0x30213c,2));
+
+const moonLight = new THREE.DirectionalLight(0xffe3bd,2.2);
+moonLight.position.set(-12,20,12);
+moonLight.castShadow = true;
+scene.add(moonLight);
+
+const palaceLight = new THREE.PointLight(0xffc77d,35,65);
+palaceLight.position.set(0,9,-5);
+scene.add(palaceLight);
+
+// 3. MATERIALLAR
+const mat = (color,roughness=0.7,metalness=0) =>
+  new THREE.MeshStandardMaterial({color,roughness,metalness});
+
+const stone = mat(0xd7c4b4,0.35);
+const gold = mat(0xe8bd70,0.28,0.55);
+const dark = mat(0x17172c);
+const grass = mat(0x172d35);
+const white = mat(0xffffff);
+const black = mat(0x11131d);
+const orange = mat(0xff9b35);
+const pink = mat(0xffa8d0);
+
+// 4. YORDAMCHI FUNKSIYALAR
+function box(w,h,d,material,x,y,z,parent=scene){
+  const mesh = new THREE.Mesh(
+    new THREE.BoxGeometry(w,h,d),material
+  );
+  mesh.position.set(x,y,z);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  parent.add(mesh);
+  return mesh;
+}
+
+function sphere(r,material,x,y,z,parent=scene){
+  const mesh = new THREE.Mesh(
+    new THREE.SphereGeometry(r,24,18),material
+  );
+  mesh.position.set(x,y,z);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  parent.add(mesh);
+  return mesh;
+}
+
+function cylinder(rt,rb,h,material,x,y,z,parent=scene){
+  const mesh = new THREE.Mesh(
+    new THREE.CylinderGeometry(rt,rb,h,32),material
+  );
+  mesh.position.set(x,y,z);
+  mesh.castShadow = true;
+  parent.add(mesh);
+  return mesh;
+}
+
+// 5. YER VA YO‘L
+box(180,1,180,grass,0,-0.65,0);
+
+const pathMat = mat(0x8b7181,0.35);
+box(9,0.12,45,pathMat,0,-0.08,9);
+
+for(let z=28;z>-20;z-=4){
+  box(8.7,0.035,0.08,gold,0,0.0,z);
+}
+
+// 6. YULDUZLAR
+const starGeometry = new THREE.BufferGeometry();
+const starPositions = [];
+for(let i=0;i<1100;i++){
+  starPositions.push(
+    (Math.random()-0.5)*180,
+    8+Math.random()*75,
+    (Math.random()-0.5)*180
+  );
+}
+starGeometry.setAttribute(
+  "position",
+  new THREE.Float32BufferAttribute(starPositions,3)
+);
+const stars = new THREE.Points(
+  starGeometry,
+  new THREE.PointsMaterial({
+    color:0xffffff,size:0.22,transparent:true,opacity:0.9
+  })
+);
+scene.add(stars);
+
+// Oy
+sphere(5,mat(0xffe7b4,1),-32,35,-45);
+const moonGlow = new THREE.PointLight(0xffdca0,70,90);
+moonGlow.position.set(-32,35,-45);
+scene.add(moonGlow);
+
+// 7. BOG‘ CHIROQLARI
+for(const x of [-9,9]){
+  for(let z=24;z>=-12;z-=9){
+    cylinder(0.12,0.18,3,gold,x,1.5,z);
+    sphere(0.35,mat(0xffd89b),x,3.15,z);
+    const lamp = new THREE.PointLight(0xffc477,8,12);
+    lamp.position.set(x,3.2,z);
+    scene.add(lamp);
+  }
+}
+
+// 8. DARAXTLAR
+function makeTree(x,z){
+  cylinder(0.35,0.5,3,mat(0x50372d),x,1.5,z);
+  sphere(1.8,mat(0x23544b),x,3.8,z);
+  sphere(1.25,mat(0x316657),x-0.8,4.4,z+0.3);
+  sphere(1.3,mat(0x244b47),x+0.8,4.3,z-0.2);
+  for(let i=0;i<5;i++){
+    sphere(0.13,pink,x+(Math.random()-0.5)*2,
+      3.5+Math.random()*2,z+(Math.random()-0.5)*2);
+  }
+}
+for(const x of [-16,16]){
+  for(let z=25;z>-22;z-=10) makeTree(x,z);
+}
+
+// 9. SAROY TASHQI QISMI
+// Asosiy bino
+box(31,13,22,stone,0,6,-12);
+
+// Old fasad
+box(33,0.8,1,gold,0,12.8,-0.7);
+box(1,13,1,gold,-16,6,-1);
+box(1,13,1,gold,16,6,-1);
+
+// Old devor va kirish oralig‘i
+box(10,13,1,stone,-11,6,-1);
+box(10,13,1,stone,11,6,-1);
+box(11,2,1,stone,0,12,-1);
+
+// Ustunlar
+for(const x of [-14,-10,-6,6,10,14]){
+  cylinder(0.42,0.55,11,stone,x,5.5,-0.1);
+  cylinder(0.65,0.65,0.5,gold,x,0.3,-0.1);
+  cylinder(0.65,0.65,0.5,gold,x,10.9,-0.1);
+}
+
+// Katta eshik
+const doorMat = mat(0x38273c,0.35);
+box(9,10,0.5,doorMat,0,5,-0.45);
+box(9.5,0.3,0.7,gold,0,10.1,-0.4);
+box(0.3,10,0.7,gold,-4.5,5,-0.4);
+box(0.3,10,0.7,gold,4.5,5,-0.4);
+
+// Eshik bezagi
+for(const x of [-2.5,2.5]){
+  sphere(0.35,gold,x,5,-0.05);
+}
+
+// Tom va gumbaz
+const roof = new THREE.Mesh(
+  new THREE.ConeGeometry(19,8,4),
+  mat(0x493a60,0.4,0.2)
+);
+roof.position.set(0,17,-12);
+roof.rotation.y=Math.PI/4;
+roof.castShadow=true;
+scene.add(roof);
+
+cylinder(5,6,0.8,gold,0,21,-12);
+const dome = new THREE.Mesh(
+  new THREE.SphereGeometry(5,32,24,0,Math.PI*2,0,Math.PI/2),
+  mat(0x9b719e,0.3,0.3)
+);
+dome.position.set(0,21.3,-12);
+scene.add(dome);
+
+cylinder(0.12,0.12,3,gold,0,26,-12);
+sphere(0.35,gold,0,27.6,-12);
+
+// 10. SAROY ICHKI POLI
+box(27,0.3,44,mat(0xb6a2ad,0.25,0.2),0,0.1,-25);
+box(0.3,9,44,stone,-13.5,4.5,-25);
+box(0.3,9,44,stone,13.5,4.5,-25);
+box(27,0.3,44,stone,0,9,-25);
+
+// Pol naqshlari
+for(let z=-7;z>=-44;z-=5){
+  box(25,0.035,0.08,gold,0,0.28,z);
+}
+for(let x=-12;x<=12;x+=4){
+  box(0.08,0.035,42,gold,x,0.28,-25);
+}
+
+// Ichki qandillar
+for(const z of [-12,-24,-36]){
+  cylinder(0.12,0.12,2,gold,0,7.8,z);
+  sphere(0.65,mat(0xffd99c),0,6.5,z);
+  const light = new THREE.PointLight(0xffc77d,18,16);
+  light.position.set(0,6.5,z);
+  scene.add(light);
+}
+
+// 11. XOTIRA XONALARI
+const roomData = [
+  {
+    name:"Birinchi suhbat",
+    side:-1,z:-8,
+    title:"Birinchi suhbatimiz 💫",
+    text:"Har bir go‘zal hikoyaning boshlanishi bo‘ladi. Bizning hikoyamiz ham oddiy bir suhbatdan boshlandi. O‘sha ilk lahzalar qalbimda alohida joy egallaydi, sevgilim."
+  },
+  {
+    name:"Shirin xotiralar",
+    side:1,z:-15,
+    title:"Shirin xotiralar 🌷",
+    text:"Birga kulganimiz, suhbatlashganimiz va bir-birimizni tushunishga harakat qilganimiz — bularning barchasi men uchun qadrli. Eng oddiy kunlar ham Siz bilan go‘zal xotiraga aylanishi mumkin."
+  },
+  {
+    name:"Kelajak",
+    side:-1,z:-23,
+    title:"Bizning kelajagimiz 🌙",
+    text:"Kelajak hali yozilmagan sahifalarga o‘xshaydi. Men u sahifalarda hurmat, ishonch, sabr va o‘zaro tushunish bo‘lishini istayman. Har bir qadamni birgalikda, shoshilmasdan bosishni xohlayman."
+},
+  {
+    name:"Orzular",
+    side:1,z:-31,
+    title:"Orzularimiz ⭐",
+    text:"Har bir insonning qalbida orzular yashaydi. Men Sizning orzularingizni tinglashni, ularni hurmat qilishni va o‘z orzularim bilan birga kelajak sari intilishni istayman."
+  },
+  {
+    name:"Aytilmagan so‘zlar",
+    side:-1,z:-39,
+    title:"Aytilmagan so‘zlar ❤️",
+    text:"Ba'zan eng muhim tuyg‘ularni so‘z bilan ifodalash qiyin. Ushbu saroydagi har bir xona Sizga bo‘lgan hurmatim, mehrim va qadrlashimning kichik bir ifodasidir, sevgilim."
+  }
+];
+
+const rooms=[];
+
+roomData.forEach((data,index)=>{
+  const x=data.side*10;
+  const z=data.z;
+  const group=new THREE.Group();
+  scene.add(group);
+
+  // xona devorlari
+  box(8,6,0.35,stone,x,3,z-4,group);
+  box(0.35,6,8,stone,x-4,3,z,group);
+  box(0.35,6,8,stone,x+4,3,z,group);
+  box(8,0.35,8,mat(0x594765),x,6,z,group);
+  box(8,0.25,8,mat(0x8c748a),x,0.2,z,group);
+
+  // xona bezaklari
+  box(7.6,0.08,0.08,gold,x,4.8,z-3.7,group);
+  box(7.6,0.08,0.08,gold,x,4.8,z+3.7,group);
+
+  for(const dx of [-2.8,2.8]){
+    cylinder(0.12,0.12,4,gold,x+dx,2,z-3.5,group);
+    sphere(0.3,mat(0xffd9a0),x+dx,4.3,z-3.5,group);
+  }
+
+  // xona markazidagi bezak
+  cylinder(1.1,1.4,0.5,gold,x,0.6,z,group);
+  sphere(0.55,pink,x,1.3,z,group);
+
+  const lamp=new THREE.PointLight(0xffc58b,12,14);
+  lamp.position.set(x,4.8,z);
+  group.add(lamp);
+
+  // eshik oldidagi belgi
+  const sign=box(2.5,0.8,0.15,doorMat,x,2.2,z+4.2);
+  const signLight=new THREE.PointLight(0xffd29a,5,8);
+  signLight.position.set(x,2.8,z+4);
+  scene.add(signLight);
+
+  rooms.push({data,x,z,sign});
+});
+
+// 12. PINGVIN
+const penguin=new THREE.Group();
+scene.add(penguin);
+
+const penguinBlack=mat(0x171a26);
+const penguinWhite=mat(0xf7f3ed);
+const penguinOrange=mat(0xff9a32);
+
+const body=sphere(0.9,penguinBlack,0,1.2,0,penguin);
+body.scale.set(0.9,1.25,0.72);
+
+const belly=sphere(0.78,penguinWhite,0,1.15,0.35,penguin);
+belly.scale.set(0.8,0.9,0.45);
+
+sphere(0.65,penguinBlack,0,2.45,0.1,penguin);
+
+for(const x of [-0.22,0.22]){
+  sphere(0.11,penguinWhite,x,2.55,0.65,penguin);
+  sphere(0.055,penguinBlack,x,2.55,0.74,penguin);
+}
+
+const beak=new THREE.Mesh(
+  new THREE.ConeGeometry(0.16,0.38,16),
+  penguinOrange
+);
+beak.rotation.x=Math.PI/2;
+beak.position.set(0,2.35,0.77);
+penguin.add(beak);
+
+const wings=[];
+for(const x of [-0.75,0.75]){
+  const wing=sphere(0.22,penguinBlack,x,1.45,0,penguin);
+  wing.scale.set(0.55,1.2,0.4);
+  wings.push(wing);
+}
+
+const feet=[];
+for(const x of [-0.35,0.35]){
+  const foot=sphere(0.24,penguinOrange,x,0.25,0.15,penguin);
+  foot.scale.set(1.2,0.45,1.5);
+  feet.push(foot);
+}
+
+penguin.position.set(0,0,23);
+
+// 13. BOSHQARUV
+const keys={};
+let yaw=0;
+let pitch=0.12;
+let started=false;
+let inside=false;
+let currentRoom=null;
+let dragging=false;
+let lastX=0;
+let lastY=0;
+
+window.addEventListener("keydown",e=>{
+  keys[e.key.toLowerCase()]=true;
+});
+window.addEventListener("keyup",e=>{
+  keys[e.key.toLowerCase()]=false;
+});
+window.addEventListener("blur",()=>{
+  for(const key in keys)keys[key]=false;
+});
+
+// Telefon boshqaruvi
+document.querySelectorAll(".move").forEach(button=>{
+  const key=button.dataset.key;
+  const stop=()=>{
+    keys[key]=false;
+  };
+  button.addEventListener("pointerdown",e=>{
+    e.preventDefault();
+    keys[key]=true;
+    button.setPointerCapture(e.pointerId);
+  });
+  button.addEventListener("pointerup",stop);
+  button.addEventListener("pointercancel",stop);
+  button.addEventListener("lostpointercapture",stop);
+});
+
+// Kamerani surish
+renderer.domElement.addEventListener("pointerdown",e=>{
+  dragging=true;
+  lastX=e.clientX;
+  lastY=e.clientY;
+});
+window.addEventListener("pointerup",()=>dragging=false);
+window.addEventListener("pointermove", e => {
+  if (!dragging || !started || letter.style.display === "flex") {
+    return;
+  }
+
+  const dx = e.clientX - lastX;
+  const dy = e.clientY - lastY;
+
+  yaw -= dx * 0.004;
+
+  pitch = THREE.MathUtils.clamp(
+    pitch + dy * 0.003,
+    -0.15,
+    0.65
+  );
+
+  lastX = e.clientX;
+  lastY = e.clientY;
+});
+
+// 14. BOSHLASH
+startButton.addEventListener("click",()=>{
+  started=true;
+  intro.style.display="none";
+  hud.style.display="block";
+  locationText.textContent="Sehrli bog‘";
+  hint.textContent="Saroy darvozasi tomon yuring";
+});
+
+// 15. SAROYGA KIRISH
+enterButton.addEventListener("click",()=>{
+  inside=true;
+  penguin.position.set(0,0,-4);
+  enterButton.style.display="none";
+  locationText.textContent="Saroy ichida";
+  hint.textContent="Xotira xonalariga sayohat qiling";
+  yaw=0;
+});
+
+// 16. MAKTUB OCHISH
+memoryButton.addEventListener("click",()=>{
+  if(!currentRoom)return;
+  letterTitle.textContent=currentRoom.title;
+  letterText.textContent=currentRoom.text;
+  letter.style.display="flex";
+  for(const key in keys)keys[key]=false;
+});
+
+closeLetter.addEventListener("click",()=>{
+  letter.style.display="none";
+});
+
+// 17. MUSIQA
+let musicOn=false;
+musicButton.addEventListener("click",async()=>{
+  if(!musicOn){
+    try{
+      await music.play();
+      musicOn=true;
+      musicButton.textContent="♫ Musiqa: ON";
+    }catch(error){
+      hint.textContent="music.mp3 faylini tekshiring";
+    }
+  }else{
+    music.pause();
+    musicOn=false;
+    musicButton.textContent="♫ Musiqa: OFF";
+  }
+});
+
+// 18. SAROY DARVOZASI
+function updateGate(){
+  const distance=Math.hypot(
+    penguin.position.x,
+    penguin.position.z-1
+  );
+
+  enterButton.style.display=
+    !inside&&distance<5?"block":"none";
+}
+
+// 19. XONALARNI ANIQLASH
+function updateRooms(){
+  currentRoom=null;
+  let nearest=Infinity;
+
+  if(inside){
+    for(const room of rooms){
+      const d=Math.hypot(
+        penguin.position.x-room.x,
+        penguin.position.z-room.z
+      );
+      if(d<5&&d<nearest){
+        nearest=d;
+        currentRoom=room.data;
+      }
+    }
+  }
+
+  memoryButton.style.display=
+    currentRoom?"block":"none";
+
+  if(currentRoom){
+    locationText.textContent=currentRoom.name;
+    hint.textContent="Maktubni ochish uchun tugmani bosing";
+  }else if(inside){
+    locationText.textContent="Saroy ichida";
+    hint.textContent="Xonalarni topish uchun yuring";
+  }
+}
+
+// 20. HARAKAT VA ANIMATSIYA
+const clock=new THREE.Clock();
+
+function animate(){
+  requestAnimationFrame(animate);
+
+  const delta=Math.min(clock.getDelta(),0.04);
+  const elapsed=clock.elapsedTime;
+
+  if(started&&letter.style.display!=="flex"){
+    const forward=new THREE.Vector3(
+      Math.sin(yaw),0,-Math.cos(yaw)
+    );
+    const right=new THREE.Vector3(
+      Math.cos(yaw),0,Math.sin(yaw)
+    );
+    const movement=new THREE.Vector3();
+
+    if(keys["w"]||keys["arrowup"])movement.add(forward);
+    if(keys["s"]||keys["arrowdown"])movement.sub(forward);
+    if(keys["d"]||keys["arrowright"])movement.add(right);
+    if(keys["a"]||keys["arrowleft"])movement.sub(right);
+
+    const moving=movement.lengthSq()>0;
+
+    if(moving){
+      movement.normalize();
+      penguin.position.addScaledVector(movement,6*delta);
+
+      // Hudud chegaralari
+      if(!inside){
+        penguin.position.x=THREE.MathUtils.clamp(
+          penguin.position.x,-22,22
+        );
+        penguin.position.z=THREE.MathUtils.clamp(
+          penguin.position.z,-5,29
+        );
+      }else{
+        penguin.position.x=THREE.MathUtils.clamp(
+          penguin.position.x,-12,12
+        );
+        penguin.position.z=THREE.MathUtils.clamp(
+          penguin.position.z,-43,0
+        );
+      }
+
+      penguin.rotation.y=Math.atan2(
+        movement.x,movement.z
+      );
+
+      const walk=elapsed*11;
+      feet[0].rotation.x=Math.sin(walk)*0.55;
+      feet[1].rotation.x=Math.sin(walk+Math.PI)*0.55;
+      wings[0].rotation.z=Math.sin(walk)*0.18;
+      wings[1].rotation.z=-Math.sin(walk)*0.18;
+      body.position.y=1.2+Math.abs(Math.sin(walk))*0.07;
+    }else{
+      feet[0].rotation.x=0;
+      feet[1].rotation.x=0;
+      wings[0].rotation.z=0;
+      wings[1].rotation.z=0;
+      body.position.y=1.2+Math.sin(elapsed*2)*0.025;
+    }
+
+    updateGate();
+    updateRooms();
+  }
+// Kamera pingvinni kuzatadi
+  const cameraTarget = new THREE.Vector3(
+    penguin.position.x + Math.sin(yaw) * 9,
+    penguin.position.y + 4.5 + pitch * 4,
+    penguin.position.z + Math.cos(yaw) * 9
+  );
+
+  camera.position.lerp(
+    cameraTarget,
+    1 - Math.pow(0.001, delta)
+  );
+
+  camera.lookAt(
+    penguin.position.x,
+    penguin.position.y + 1.4,
+    penguin.position.z
+  );
+
+  stars.rotation.y = elapsed * 0.003;
+
+  renderer.render(scene, camera);
+}
+
+// 21. EKRAN O‘LCHAMI
+window.addEventListener("resize", () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+
+  renderer.setSize(
+    window.innerWidth,
+    window.innerHeight
+  );
+
+  renderer.setPixelRatio(
+    Math.min(window.devicePixelRatio, 2)
+  );
+});
+
+// 22. ISHGA TUSHIRISH
+animate();
+
+</script>
+</body>
+</html>
